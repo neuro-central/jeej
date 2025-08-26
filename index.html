@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ciência Interativa 2.0 - Versão Final</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --font-primary: 'Poppins', sans-serif;
+            --cor-fundo-start: #e0eafc;
+            --cor-fundo-end: #cfdef3;
+            --cor-card: rgba(255, 255, 255, 0.65);
+            --cor-texto-primario: #212529;
+            --cor-texto-secundario: #6C757D;
+            --cor-borda-vidro: rgba(200, 200, 220, 0.5);
+            --cor-sombra: rgba(0, 0, 0, 0.1);
+            --cor-fisica: #007BFF;
+            --cor-quimica: #7E57C2;
+            --cor-biologia: #28A745;
+            --cor-matematica: #FFC107;
+            --cor-geral: #007BFF;
+            --cor-correto: #28A745;
+            --cor-errado: #DC3545;
+            --cor-neutro: #FFC107;
+            --cor-xp: #ffc107;
+            --glass-blur: 12px;
+            --transition-speed: 0.4s;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: var(--font-primary);
+            background: linear-gradient(135deg, var(--cor-fundo-start), var(--cor-fundo-end));
+            color: var(--cor-texto-primario);
+            overflow-x: hidden;
+            text-align: center;
+        }
+        .screen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; min-height: 100vh; height: auto;
+            padding: 2rem; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding-top: 6rem;
+            opacity: 0; visibility: hidden;
+            transform: translateY(20px);
+            transition: opacity var(--transition-speed) ease-out, transform var(--transition-speed) ease-out, visibility 0s var(--transition-speed);
+            overflow-y: auto;
+        }
+        .screen#mainMenu, .screen#gameLobbyScreen, .screen#loginScreen { justify-content: center; padding-top: 2rem; }
+        .screen.active {
+            opacity: 1;
+            transform: translateY(0); visibility: visible;
+            transition: opacity var(--transition-speed) ease-out, transform var(--transition-speed) ease-out;
+        }
+        .glass-card {
+            background: var(--cor-card);
+            border: 1px solid var(--cor-borda-vidro);
+            border-radius: 20px; backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            box-shadow: 0 8px 32px 0 var(--cor-sombra);
+            padding: clamp(1.5rem, 4vw, 2.5rem);
+            transition: all var(--transition-speed) ease;
+            width: 100%;
+        }
+        .page-header {
+            position: fixed;
+            top: 1rem; left: 1rem; right: 1rem;
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 100;
+        }
+        .page-title {
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            font-weight: 800; margin-bottom: 0.5rem;
+            background: linear-gradient(45deg, var(--cor-fisica), var(--cor-quimica));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .page-subtitle {
+            font-size: clamp(1rem, 2vw, 1.2rem);
+            color: var(--cor-texto-secundario);
+            font-weight: 400; margin-bottom: 2.5rem; max-width: 800px;
+        }
+        .btn {
+            padding: 0.8rem 1.8rem;
+            font-size: 1rem; font-weight: 600;
+            border-radius: 50px; cursor: pointer; transition: all 0.3s ease;
+            border: 2px solid transparent; display: inline-flex; align-items: center;
+            gap: 0.5rem; justify-content: center; text-decoration: none;
+        }
+        .btn-primary { background-color: var(--cor-geral); color: white; }
+        .btn:hover { transform: translateY(-5px) scale(1.05); box-shadow: 0 10px 20px rgba(0, 123, 255, 0.2); }
+        .btn-secondary { background-color: transparent; color: var(--cor-texto-secundario); border: 2px solid var(--cor-borda-vidro); }
+        .btn-secondary:hover { border-color: var(--cor-geral); color: var(--cor-geral); box-shadow: none; background-color: rgba(0, 123, 255, 0.1); }
+        .btn-danger { background-color: var(--cor-errado); color: white; border-color: transparent; }
+        .btn-danger:hover { background-color: #a71d2a; box-shadow: 0 5px 15px rgba(220, 53, 69, 0.3); }
+        .btn-success { background-color: var(--cor-correto); color: white; }
+        .btn-success:hover { box-shadow: 0 10px 20px rgba(40, 167, 69, 0.2); }
+        .btn:disabled { background-color: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+        .input-field, .select-field {
+            width: 100%;
+            padding: 1rem; font-size: 1rem;
+            background-color: rgba(248, 249, 250, 0.9);
+            border: 1px solid var(--cor-borda-vidro); border-radius: 12px;
+            color: var(--cor-texto-primario); margin-bottom: 1rem;
+            font-family: var(--font-primary);
+        }
+        .form-group { width: 100%; text-align: left; margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; }
+        #mainMenu .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem; max-width: 1200px;
+        }
+        .subject-card { cursor: pointer; text-align: center; color: var(--cor-texto-primario); transform-style: preserve-3d; }
+        .subject-card:hover { transform: translateY(-15px) rotateX(5deg) rotateY(-5deg); box-shadow: 0 20px 40px var(--cor-sombra); }
+        .subject-card .icon { font-size: 4rem; margin-bottom: 1rem; transition: color 0.3s ease; }
+        .subject-card h2 { font-size: 2rem; font-weight: 700; }
+        .subject-card.fisica { --cor-geral: var(--cor-fisica); } .subject-card.fisica .icon { color: var(--cor-fisica); }
+        .subject-card.quimica { --cor-geral: var(--cor-quimica); } .subject-card.quimica .icon { color: var(--cor-quimica); }
+        .subject-card.biologia { --cor-geral: var(--cor-biologia); } .subject-card.biologia .icon { color: var(--cor-biologia); }
+        .subject-card.matematica { --cor-geral: var(--cor-matematica); } .subject-card.matematica .icon { color: var(--cor-matematica); }
+        .actions-bar { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
+        .actions-bar .btn { min-width: 250px; }
+        #quizScreen { max-width: 1200px; }
+        .quiz-header {
+            width: 100%;
+            display: grid;
+            grid-template-columns: auto 1fr auto auto auto auto;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem; padding: 1rem; position: sticky; top: 5rem; z-index: 10;
+        }
+        .quiz-stat { font-size: 1.3rem; font-weight: 600; }
+        .quiz-question-area { padding: 2rem; margin-bottom: 1.5rem; min-height: 250px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        #questionText { font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 700; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; }
+        .option-button { padding: 1.5rem; font-size: 1.2rem; font-weight: 600; border-radius: 12px; cursor: pointer; color: white; display: flex; align-items: center; gap: 1rem; min-height: 80px; }
+        .option-button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .option-button .shape { font-size: 1.5rem; }
+        .option-button.triangulo { background-color: #c0392b; }
+        .option-button.losango { background-color: #2980b9; }
+        .option-button.circulo { background-color: #f39c12; }
+        .option-button.quadrado { background-color: #27ae60; }
+        .option-button.correct { animation: pulseCorrect 0.8s; background-color: var(--cor-correto) !important; }
+        .option-button.wrong { animation: shake 0.5s; background-color: var(--cor-errado) !important; opacity: 0.5; }
+        .option-button.reveal-correct { animation: pulseCorrect 0.8s; border: 4px solid white; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 10%, 50%, 90% { transform: translateX(-8px); } 30%, 70% { transform: translateX(8px); } }
+        @keyframes pulseCorrect { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-content { width: 90%; max-width: 500px; text-align: center; transform: scale(0.95); transition: transform 0.3s ease; }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        .modal-content h3 { margin-bottom: 1.5rem; font-size: 1.8rem; }
+        .modal-buttons { display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem;}
+        #gameLobbyScreen .lobby-code { font-size: clamp(2rem, 8vw, 4rem); font-weight: 800; letter-spacing: 5px; background: var(--cor-geral); color: white; padding: 1rem 2rem; border-radius: 15px; margin: 1rem 0; }
+        #playerList { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1.5rem; justify-content: center; text-align: center; margin-top: 2rem; width:100%; max-width:1200px; }
+        .player-chip { background: white; color: var(--cor-texto-primario); font-weight: 600; padding: 0.8rem 1.2rem; border-radius: 15px; box-shadow: 0 4px 10px var(--cor-sombra); animation: popIn 0.3s ease-out; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+        .player-avatar { font-size: 2.5rem; line-height: 1; }
+        @keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        #leaderboardOverlay .modal-content { max-width: 800px; }
+        .leaderboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        .leaderboard-column h4 { margin-bottom: 1rem; }
+        .leaderboard-item { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem; border-bottom: 1px solid var(--cor-borda-vidro); font-size: 1.2rem; }
+        .leaderboard-item:last-child { border-bottom: none; }
+        .leaderboard-item .rank { font-weight: 800; width: 30px; }
+        .leaderboard-item .name { flex-grow: 1; text-align: left; margin-left: 1rem; }
+        .leaderboard-item .score { font-weight: 600; }
+        .emoji-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; max-height: 150px; overflow-y: auto; background: rgba(0,0,0,0.05); padding: 0.5rem; border-radius: 10px; }
+        .emoji-btn { font-size: 1.8rem; cursor: pointer; background: none; border: 2px solid transparent; border-radius: 8px; transition: all 0.2s; }
+        .emoji-btn:hover { background-color: rgba(0,0,0,0.1); }
+        .emoji-btn.selected { border-color: var(--cor-geral); background-color: rgba(0,123,255,0.2); }
+        #fullscreen-feedback { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 5000; display: flex; justify-content: center; align-items: center; font-size: 5rem; font-weight: 800; color: white; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+        #fullscreen-feedback.correct { background-color: rgba(40, 167, 69, 0.8); }
+        #fullscreen-feedback.incorrect { background-color: rgba(220, 53, 69, 0.8); }
+        #fullscreen-feedback.show { opacity: 1; }
+        .user-profile-widget { display: flex; align-items: center; gap: 1rem; background: var(--cor-card); padding: 0.5rem 1rem; border-radius: 50px; }
+        .user-profile-widget .avatar { font-size: 2rem; }
+        .xp-bar-container { width: 120px; height: 12px; background-color: rgba(0,0,0,0.1); border-radius: 6px; overflow: hidden; }
+        .xp-bar { height: 100%; width: 0%; background-color: var(--cor-xp); border-radius: 6px; transition: width 0.5s ease; }
+        .level-badge { font-weight: 700; color: var(--cor-texto-primario); }
+        .login-card { cursor: pointer; text-align: center; }
+        .login-card:hover { transform: translateY(-10px); box-shadow: 0 15px 30px var(--cor-sombra); }
+        .login-card i { font-size: 5rem; }
+        .status-indicator { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-left: 0.5rem; background: #ccc; transition: background-color 0.5s ease; }
+        .status-indicator.online { background: #28a745; }
+        #resultsDetailModal .modal-content { max-width: 90vw; max-height: 90vh; overflow-y: auto; text-align: left; }
+        .result-room-group { margin-bottom: 2rem; }
+        .player-result-card { background: rgba(255,255,255,0.8); border-radius: 15px; padding: 1.5rem; margin-bottom: 1rem; }
+        .player-result-header { display: flex; justify-content: space-between; font-weight: bold; font-size: 1.2rem; border-bottom: 1px solid var(--cor-borda-vidro); padding-bottom: 1rem; margin-bottom: 1rem; }
+        .mistake-card { background: rgba(255,255,255,0.7); border-left: 5px solid var(--cor-errado); padding: 1.5rem; border-radius: 10px; margin-bottom: 1rem; text-align: left; }
+        .mistake-card h4 { margin-bottom: 0.5rem; } .mistake-card p { margin-bottom: 0.5rem; }
+        .mistake-card .your-answer { color: var(--cor-errado); } .mistake-card .correct-answer { color: var(--cor-correto); }
+        .mistake-card .hint { color: var(--cor-texto-secundario); font-style: italic; border-top: 1px dashed var(--cor-borda-vidro); padding-top: 0.5rem; margin-top: 0.5rem; }
+        #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; pointer-events: none; }
+        @media (max-width: 768px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .actions-bar { flex-direction: column; align-items: center; }
+            .page-title { font-size: 2rem; }
+            .leaderboard-grid { grid-template-columns: 1fr; }
+            .quiz-header { 
+                grid-template-columns: auto 1fr auto;
+                grid-template-rows: auto auto;
+                gap: 0.5rem 1rem;
+            }
+            .quiz-header .btn { grid-column: 1 / -1; order: 5; margin-top: 1rem; }
+            #timer-container { grid-column: 3; grid-row: 1; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="confetti-canvas"></canvas>
+    <div id="fullscreen-feedback"></div>
+    
+    <div id="page-header" class="page-header" style="display: none;">
+        <button class="btn btn-secondary" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Trocar Conta</button>
+        <div id="userProfileWidget" class="user-profile-widget">
+            <span class="avatar">😀</span>
+            <div>
+                <b id="profileUsername"></b>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span id="profileLevel" class="level-badge">Lvl 1</span>
+                    <div class="xp-bar-container"><div id="profileXpBar" class="xp-bar"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <main id="loginScreen" class="screen active">
+        <h1 class="page-title">Ciência Interativa</h1>
+        <p class="page-subtitle">Sua jornada de conhecimento começa agora. Selecione seu perfil para entrar.</p>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; max-width: 600px;">
+            <div class="glass-card login-card" data-role="teacher">
+                <i class="fas fa-chalkboard-teacher" style="color: var(--cor-fisica)"></i>
+                <h2>Professor <span class="status-indicator"></span></h2>
+                <p>Crie e gerencie quizzes.</p>
+            </div>
+            <div class="glass-card login-card" data-role="student">
+                <i class="fas fa-user-graduate" style="color: var(--cor-biologia)"></i>
+                <h2>Aluno <span class="status-indicator"></span></h2>
+                <p>Participe de um quiz.</p>
+            </div>
+        </div>
+    </main>
+
+    <main id="mainMenu" class="screen">
+        <h1 class="page-title">Escolha uma Matéria</h1>
+        <div class="content-grid">
+            <div class="glass-card subject-card fisica" data-action="start-default-quiz" data-subject="fisica">
+                <div class="icon"><i class="fas fa-atom"></i></div>
+                <h2>Física</h2><p>Descubra as leis que movem o universo.</p>
+            </div>
+            <div class="glass-card subject-card quimica" data-action="start-default-quiz" data-subject="quimica">
+                <div class="icon"><i class="fas fa-flask-vial"></i></div>
+                <h2>Química</h2><p>Explore a matéria e suas transformações.</p>
+            </div>
+            <div class="glass-card subject-card biologia" data-action="start-default-quiz" data-subject="biologia">
+                <div class="icon"><i class="fas fa-dna"></i></div>
+                <h2>Biologia</h2><p>Entenda as maravilhas da vida.</p>
+            </div>
+            <div class="glass-card subject-card matematica" data-action="start-default-quiz" data-subject="matematica">
+                <div class="icon"><i class="fas fa-calculator"></i></div>
+                <h2>Matemática</h2><p>Desvende a linguagem dos números.</p>
+            </div>
+        </div>
+        <div class="actions-bar glass-card">
+            <button class="btn btn-primary student-action" data-action="show-modal" data-target="joinGameModal"><i class="fas fa-gamepad"></i> Entrar em uma Sala</button>
+            <button class="btn btn-secondary teacher-action" data-action="navigate" data-target="professorPanel"><i class="fas fa-user-shield"></i> Painel do Professor</button>
+        </div>
+    </main>
+    
+    <section id="quizScreen" class="screen">
+        <header class="quiz-header glass-card">
+            <button id="exitQuizBtn" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Sair</button>
+            <div class="quiz-stat">Questão: <span id="currentQuestion">1</span>/<span id="totalQuestions">0</span></div>
+            <div id="player-score-container" class="quiz-stat">Pontuação: <span id="score">0</span></div>
+            <div id="lives-container" class="quiz-stat"></div>
+            <div id="streak-container" class="quiz-stat"></div>
+            <div id="timer-container" class="quiz-stat"><i class="fas fa-clock"></i> <span id="timer">--</span></div>
+        </header>
+        <div class="quiz-question-area glass-card">
+             <h2 id="questionText">Carregando pergunta...</h2>
+        </div>
+        <div id="optionsContainer" class="options-grid"></div>
+    </section>
+
+    <section id="professorPanel" class="screen">
+        <button class="btn btn-secondary" data-action="navigate" data-target="mainMenu" style="position: absolute; top: 6rem; left: 2rem;"><i class="fas fa-arrow-left"></i> Voltar ao Menu</button>
+        <h1 class="page-title" style="text-align: center;">Área do Professor</h1>
+        <p class="page-subtitle">Gerencie seus quizzes, crie novas avaliações e acompanhe o desempenho dos alunos.</p>
+        <div class="glass-card" style="max-width: 900px; text-align: left;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+                <h3 style="margin: 0;">Meus Quizzes</h3>
+                <button class="btn btn-primary" data-action="go-to-editor"><i class="fas fa-plus"></i> Criar Novo Quiz</button>
+            </div>
+            <div id="customQuizzesList"><p>Carregando seus quizzes...</p></div>
+        </div>
+    </section>
+
+    <section id="createQuizScreen" class="screen">
+        <button class="btn btn-secondary" data-action="navigate" data-target="professorPanel" style="position: absolute; top: 6rem; left: 2rem;"><i class="fas fa-arrow-left"></i> Voltar ao Painel</button>
+        <h1 id="createQuizTitle" class="page-title" style="text-align: center;">Criar Quiz</h1>
+        <p class="page-subtitle">Preencha os dados abaixo para criar ou editar sua avaliação.</p>
+        <div class="glass-card" style="max-width: 900px; text-align: left;">
+            <form id="quizEditorForm">
+                <input type="hidden" id="editingQuizId">
+                <div class="form-group"><label for="quizName">Nome do Quiz</label><input type="text" id="quizName" class="input-field" required></div>
+                <div class="form-group"><label for="quizSubject">Matéria</label>
+                    <select id="quizSubject" class="select-field" required>
+                        <option value="fisica">Física</option><option value="quimica">Química</option>
+                        <option value="biologia">Biologia</option><option value="matematica">Matemática</option>
+                    </select>
+                </div>
+                <h3 style="margin: 2rem 0 1rem;">Perguntas</h3><hr style="border-color: var(--cor-borda-vidro); margin-bottom: 2rem;">
+                <div id="questionsEditorContainer"></div>
+                <button type="button" id="addQuestionBtn" class="btn btn-secondary" style="width: 100%; margin: 1rem 0;"><i class="fas fa-plus"></i> Adicionar Pergunta</button>
+                <button type="submit" id="saveQuizBtn" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1.2rem;"><i class="fas fa-save"></i> Salvar Quiz</button>
+            </form>
+        </div>
+    </section>
+    
+    <section id="mistakesScreen" class="screen">
+        <h1 class="page-title">Aprenda com seus Erros</h1>
+        <p class="page-subtitle">Revise as questões que você errou para não errar mais!</p>
+        <div id="mistakesListContainer" class="glass-card" style="max-width: 900px; text-align: left;"></div>
+        <button class="btn btn-primary" data-action="navigate" data-target="mainMenu" style="margin-top: 2rem;">Voltar ao Menu</button>
+    </section>
+
+    <section id="gameLobbyScreen" class="screen">
+        <h1 class="page-title" id="lobbyQuizTitle">Aguardando Jogadores</h1>
+        <p class="page-subtitle">Peça para os alunos inserirem o código para entrar:</p>
+        <div id="lobbyRoomCode" class="lobby-code">------</div>
+        <div id="playerList" class="glass-card"></div>
+        <div class="actions-bar">
+            <button id="exitLobbyBtn" class="btn btn-danger"><i class="fas fa-times"></i> Sair da Sala</button>
+            <button id="startGameBtn" class="btn btn-success teacher-action" style="padding: 1rem 3rem; font-size: 1.5rem;"><i class="fas fa-play"></i> Iniciar Jogo</button>
+        </div>
+    </section>
+    
+    <div id="loginModal" class="modal-overlay">
+        <div class="modal-content glass-card">
+            <h3 id="loginModalTitle">Entrar como Professor</h3>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="accountSelect">Selecione sua conta</label>
+                    <select id="accountSelect" class="select-field" required></select>
+                </div>
+                <div class="form-group teacher-only-field">
+                    <label for="passwordInput">Senha Genérica</label>
+                    <input type="password" id="passwordInput" class="input-field" placeholder="A senha para professores é 'prof123'">
+                </div>
+                 <div class="form-group">
+                    <label>Escolha seu avatar</label>
+                    <div class="emoji-grid" id="loginAvatarGrid"></div>
+                </div>
+                <p id="loginError" style="color: var(--cor-errado); display: none; margin-top: 0.5rem;">Credenciais incorretas.</p>
+                <div class="modal-buttons">
+                    <button type="button" data-action="close-modal" class="btn btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Entrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="joinGameModal" class="modal-overlay">
+        <div class="modal-content glass-card">
+            <h3>Entrar em uma Sala de Jogo</h3>
+            <div class="form-group"><label for="roomCodeInput">Código da Sala</label><input type="text" id="roomCodeInput" class="input-field" placeholder="Ex: 123456" required></div>
+            <div class="form-group"><label for="roomPasswordInput">Senha da Sala</label><input type="password" id="roomPasswordInput" class="input-field" placeholder="Senha definida pelo professor" required></div>
+            <p id="roomCodeError" style="color: var(--cor-errado); display: none; margin-top: 0.5rem;">Código ou senha inválidos.</p>
+            <div class="modal-buttons"><button data-action="close-modal" class="btn btn-secondary">Cancelar</button><button id="submitJoinBtn" class="btn btn-primary">Participar</button></div>
+        </div>
+    </div>
+    <div id="createRoomModal" class="modal-overlay">
+        <div class="modal-content glass-card">
+            <h3>Criar Sala de Jogo</h3>
+            <div class="form-group"><label for="createRoomPassword">Defina uma Senha para a Sala</label><input type="password" id="createRoomPassword" class="input-field" required></div>
+            <div class="modal-buttons"><button data-action="close-modal" class="btn btn-secondary">Cancelar</button><button id="submitCreateRoomBtn" class="btn btn-primary">Criar Sala</button></div>
+        </div>
+    </div>
+    <div id="leaderboardOverlay" class="modal-overlay">
+        <div class="modal-content glass-card">
+            <h3 id="leaderboardTitle">Placar</h3>
+            <div id="leaderboardContent" class="leaderboard-grid"></div>
+            <div class="modal-buttons">
+                <button id="nextQuestionBtn" class="btn btn-primary teacher-action">Próxima Pergunta</button>
+            </div>
+        </div>
+    </div>
+    <div id="resultsDetailModal" class="modal-overlay">
+        <div class="modal-content glass-card">
+            <h3 id="resultsDetailTitle">Resultados Detalhados</h3>
+            <div id="resultsDetailContent"></div>
+            <div class="modal-buttons">
+                 <button data-action="close-modal" class="btn btn-secondary">Fechar</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        // =======================================================================
+        // 1. INICIALIZAÇÃO DO SUPABASE E CONSTANTES
+        // =======================================================================
+        const SUPABASE_URL = 'SEU_URL_SUPABASE_AQUI'; // <-- COLOQUE SUA URL AQUI
+        const SUPABASE_KEY = 'SUA_CHAVE_ANON_SUPABASE_AQUI'; // <-- COLOQUE SUA CHAVE AQUI
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        
+        try {
+            await supabaseClient.from('profiles').select('id').limit(1);
+            console.log("Ciência Interativa 2.0: Conexão com Supabase OK.");
+            document.querySelectorAll('.status-indicator').forEach(el => el.classList.add('online'));
+        } catch (error) {
+            console.error("Falha na conexão com Supabase:", error);
+            alert("Não foi possível conectar ao banco de dados. Verifique suas credenciais de API e se o script SQL foi executado.");
+        }
+
+        const TEACHER_PASSWORD = "prof123";
+        const EMOJI_AVATARS = ["😀", "😎", "🤓", "🧐", "👩‍🔬", "👨‍🔬", "👽", "🤖", "🐶", "🐱", "🦊", "🐼", "🦄", "🐉", "🦉", "🦋", "🌻", "🌍", "🚀", "⚡", "🔭", "🔬", "🧪", "🧮", "🎲", "🎯", "🏆", "🌟"];
+
+        // =======================================================================
+        // 2. ESTADO GLOBAL DA APLICAÇÃO
+        // =======================================================================
+        let currentScreenId = 'loginScreen';
+        let activeListeners = { roomChannel: null };
+        let activeTimers = { questionCountdown: null };
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        let soloState = {
+            currentSubject: '', score: 0, currentQuestionIndex: 0,
+            currentQuiz: [], lives: 3, streak: 0, mistakes: []
+        };
+        
+        let gameState = {
+            isHost: false, roomCode: null,
+            playerId: `player_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+            currentQuizData: null, questionStartTime: 0, localMistakes: []
+        };
+
+        let currentUser = null;
+
+        const defaultContent = {
+            fisica: { quiz: [
+                {q: "Qual lei afirma que um corpo em repouso tende a ficar em repouso?", o: ["Inércia", "Ação e Reação", "Dinâmica", "Gravitação"], a: "Inércia", hint: "Esta é a Primeira Lei de Newton."},
+                {q: "O que a segunda lei de Newton (F=ma) descreve?", o: ["A relação entre força, massa e aceleração", "A conservação de energia", "A atração gravitacional", "O movimento dos planetas"], a: "A relação entre força, massa e aceleração", hint: "Essa fórmula é o Princípio Fundamental da Dinâmica."},
+                {q: "Qual é a unidade de medida da Força no Sistema Internacional?", o: ["Newton (N)", "Joule (J)", "Watt (W)", "Pascal (Pa)"], a: "Newton (N)", hint: "A unidade é nomeada em homenagem a Sir Isaac Newton."},
+                {q: "A energia associada ao movimento de um corpo é chamada de:", o: ["Energia Cinética", "Energia Potencial", "Energia Térmica", "Energia Elástica"], a: "Energia Cinética", hint: "Cine, do grego, significa movimento."},
+                {q: "Quem formulou a Teoria da Relatividade?", o: ["Albert Einstein", "Isaac Newton", "Galileu Galilei", "Nikola Tesla"], a: "Albert Einstein", hint: "Sua equação mais famosa é E=mc²."}
+            ]},
+            quimica: { quiz: [
+                {q: "Qual partícula atômica tem carga negativa?", o: ["Elétron", "Próton", "Nêutron", "Pósitron"], a: "Elétron", hint: "Prótons são positivos e nêutrons são neutros."},
+                {q: "Qual é o símbolo químico da água?", o: ["H₂O", "CO₂", "O₂", "NaCl"], a: "H₂O", hint: "Dois átomos de hidrogênio e um de oxigênio."},
+                {q: "Na tabela periódica, os elementos estão organizados em ordem crescente de...", o: ["Número Atômico", "Massa Atômica", "Raio Atômico", "Eletronegatividade"], a: "Número Atômico", hint: "O número atômico corresponde ao número de prótons no núcleo."},
+                {q: "Uma substância com pH 7 é considerada...", o: ["Neutra", "Ácida", "Básica (Alcalina)", "Corrosiva"], a: "Neutra", hint: "Abaixo de 7 é ácido, acima de 7 é básico."},
+                {q: "O sal de cozinha comum é quimicamente conhecido como:", o: ["Cloreto de Sódio", "Bicarbonato de Sódio", "Hipoclorito de Sódio", "Hidróxido de Sódio"], a: "Cloreto de Sódio", hint: "Sua fórmula é NaCl."}
+            ]},
+            biologia: { quiz: [
+                {q: "Qual organela é a 'central de energia' da célula?", o: ["Mitocôndria", "Núcleo", "Ribossomo", "Lisossomo"], a: "Mitocôndria", hint: "É responsável pela respiração celular."},
+                {q: "Qual é o processo pelo qual as plantas produzem seu próprio alimento?", o: ["Fotossíntese", "Respiração", "Transpiração", "Decomposição"], a: "Fotossíntese", hint: "Usa a luz do sol, água e dióxido de carbono."},
+                {q: "O que é o DNA?", o: ["A molécula que carrega a informação genética", "Uma proteína celular", "Um tipo de açúcar", "A membrana da célula"], a: "A molécula que carrega a informação genética", hint: "Sua estrutura é uma dupla hélice."},
+                {q: "Qual é o maior órgão do corpo humano?", o: ["Pele", "Fígado", "Cérebro", "Intestino"], a: "Pele", hint: "Ele cobre todo o exterior do nosso corpo."},
+                {q: "A evolução por seleção natural foi proposta por...", o: ["Charles Darwin", "Gregor Mendel", "Louis Pasteur", "James Watson"], a: "Charles Darwin", hint: "Ele escreveu 'A Origem das Espécies'."}
+            ]},
+            matematica: { quiz: [
+                {q: "Quantos lados tem um hexágono?", o: ["6", "5", "7", "8"], a: "6", hint: "Pense em 'hexa', que significa seis."},
+                {q: "Qual é a raiz quadrada de 144?", o: ["12", "11", "13", "14"], a: "12", hint: "12 multiplicado por 12 é 144."},
+                {q: "O que é o número Pi (π) aproximadamente?", o: ["3,14", "2,71", "1,61", "4,0"], a: "3,14", hint: "É a razão entre a circunferência de um círculo e seu diâmetro."},
+                {q: "Em um triângulo retângulo, a soma dos quadrados dos catetos é igual ao quadrado da...", o: ["Hipotenusa", "Área", "Base", "Altura"], a: "Hipotenusa", hint: "Este é o famoso Teorema de Pitágoras."},
+                {q: "Qual o resultado de 5! (fatorial de 5)?", o: ["120", "25", "15", "60"], a: "120", hint: "É calculado como 5 * 4 * 3 * 2 * 1."}
+            ]}
+        };
+        
+        // =======================================================================
+        // 3. FUNÇÕES DE UI, NAVEGAÇÃO E EFEITOS VISUAIS
+        // =======================================================================
+        const particlesXP = new (function() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            let pieces = [];
+            const numberOfPieces = 150;
+            const colors = ['#ffeb3b', '#ffc107', '#ff9800', '#ffffff'];
+            let isActive = false;
+
+            function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+
+            function init(origin) {
+                pieces = [];
+                for (let i = 0; i < numberOfPieces; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const velocity = Math.random() * 8 + 4;
+                    pieces.push({
+                        x: origin.x, y: origin.y,
+                        size: Math.random() * 6 + 3,
+                        speedX: Math.cos(angle) * velocity,
+                        speedY: Math.sin(angle) * velocity - 8,
+                        gravity: 0.2, rotation: Math.random() * 360,
+                        rotationSpeed: Math.random() * 20 - 10,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        opacity: 1
+                    });
+                }
+            }
+
+            function update() {
+                if (pieces.length === 0) { isActive = false; return; }
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach((p, index) => {
+                    p.speedY += p.gravity;
+                    p.x += p.speedX; p.y += p.speedY;
+                    p.rotation += p.rotationSpeed; p.opacity -= 0.01;
+                    if (p.opacity <= 0) pieces.splice(index, 1);
+                    
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rotation * Math.PI / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.opacity;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size * 2, p.size);
+                    ctx.restore();
+                });
+                requestAnimationFrame(update);
+            }
+            
+            this.burst = () => {
+                if (isActive) return;
+                const widget = document.getElementById('userProfileWidget');
+                const rect = widget.getBoundingClientRect();
+                const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+                isActive = true;
+                resizeCanvas();
+                init(origin);
+                update();
+            }
+        })();
+
+        function showScreen(screenId) {
+            const targetScreen = document.getElementById(screenId);
+            if(targetScreen) {
+                document.querySelector('.screen.active')?.classList.remove('active');
+                targetScreen.classList.add('active');
+                currentScreenId = screenId;
+                window.scrollTo(0,0);
+                
+                const showHeader = screenId !== 'loginScreen';
+                document.getElementById('page-header').style.display = showHeader ? 'flex' : 'none';
+                
+                const timerContainer = document.getElementById('timer-container');
+                if (timerContainer) timerContainer.style.display = screenId === 'quizScreen' ? 'block' : 'none';
+            }
+        }
+        function showModal(modalId) { document.getElementById(modalId)?.classList.add('active'); }
+        function hideAllModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); }
+        
+        function handleInteraction(e) {
+            const el = e.currentTarget;
+            const action = el.dataset.action;
+            const target = el.dataset.target;
+
+            if (action === 'navigate') {
+                 if (currentScreenId === 'quizScreen' || currentScreenId === 'gameLobbyScreen' || currentScreenId === 'createQuizScreen') {
+                     if (confirm('Tem certeza que deseja sair? Qualquer progresso não salvo será perdido.')) {
+                        if (gameState.roomCode) leaveLobby();
+                        else showScreen(target);
+                     }
+                 } else { showScreen(target); }
+            }
+            else if (action === 'show-modal') showModal(target);
+            else if (action === 'close-modal') hideAllModals();
+            else if (action === 'start-default-quiz') startDefaultQuiz(el.dataset.subject);
+            else if (action === 'go-to-editor') {
+                document.getElementById('quizEditorForm').reset();
+                document.getElementById('editingQuizId').value = '';
+                document.getElementById('createQuizTitle').textContent = 'Criar Novo Quiz';
+                document.getElementById('questionsEditorContainer').innerHTML = '';
+                questionEditorCounter = 0;
+                addQuestionEditor();
+                showScreen('createQuizScreen');
+            }
+        }
+
+        // =======================================================================
+        // 4. LÓGICA DE LOGIN E GESTÃO DE USUÁRIO
+        // =======================================================================
+        
+        function populateAvatarGrid(containerId) {
+            const grid = document.getElementById(containerId);
+            grid.innerHTML = '';
+            EMOJI_AVATARS.forEach(emoji => {
+                const btn = document.createElement('button');
+                btn.type = 'button'; btn.className = 'emoji-btn';
+                btn.dataset.emoji = emoji; btn.textContent = emoji;
+                btn.addEventListener('click', () => {
+                    grid.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                });
+                grid.appendChild(btn);
+            });
+        }
+        
+        document.querySelectorAll('.login-card').forEach(card => {
+            card.addEventListener('click', async (e) => {
+                const role = e.currentTarget.dataset.role;
+                const modal = document.getElementById('loginModal');
+                const title = modal.querySelector('#loginModalTitle');
+                const passwordField = modal.querySelector('.teacher-only-field');
+                const accountSelect = modal.querySelector('#accountSelect');
+                
+                title.textContent = `Entrar como ${role === 'teacher' ? 'Professor' : 'Aluno'}`;
+                passwordField.style.display = role === 'teacher' ? 'block' : 'none';
+                
+                try {
+                    const { data: profiles, error } = await supabaseClient.from('profiles').select('id, username').eq('role', role);
+                    if(error) throw error;
+                    accountSelect.innerHTML = profiles.map(p => `<option value="${p.id}">${p.username}</option>`).join('');
+                    document.getElementById('loginForm').dataset.role = role;
+                    populateAvatarGrid('loginAvatarGrid');
+                    showModal('loginModal');
+                } catch(error) {
+                    alert('Erro ao buscar perfis. Verifique a conexão e se as tabelas foram criadas no Supabase.');
+                }
+            });
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const role = e.currentTarget.dataset.role;
+            const accountId = document.getElementById('accountSelect').value;
+            const password = document.getElementById('passwordInput').value;
+            const selectedEmoji = document.getElementById('loginAvatarGrid').querySelector('.emoji-btn.selected')?.dataset.emoji;
+            const errorP = document.getElementById('loginError');
+
+            if (role === 'teacher' && password !== TEACHER_PASSWORD) {
+                errorP.textContent = 'Senha de professor incorreta.'; errorP.style.display = 'block'; return;
+            }
+            if (!selectedEmoji) {
+                errorP.textContent = 'Por favor, selecione um avatar.'; errorP.style.display = 'block'; return;
+            }
+            errorP.style.display = 'none';
+
+            const { data, error } = await supabaseClient.from('profiles').select('*').eq('id', accountId).single();
+            if (error || !data) {
+                errorP.textContent = 'Perfil não encontrado.'; errorP.style.display = 'block'; return;
+            }
+
+            currentUser = data;
+            
+            if (currentUser.emoji !== selectedEmoji) {
+                currentUser.emoji = selectedEmoji;
+                await supabaseClient.from('profiles').update({ emoji: selectedEmoji }).eq('id', currentUser.id);
+            }
+            
+            initializeAppForUser();
+        });
+
+        function initializeAppForUser() {
+            updateUserProfileWidget();
+            document.querySelectorAll('.teacher-action').forEach(el => el.style.display = currentUser.role === 'teacher' ? 'inline-flex' : 'none');
+            document.querySelectorAll('.student-action').forEach(el => el.style.display = currentUser.role === 'student' ? 'inline-flex' : 'none');
+            
+            document.querySelectorAll('[data-action]').forEach(el => el.addEventListener('click', handleInteraction));
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+            document.getElementById('submitJoinBtn').addEventListener('click', handleJoinGame);
+            document.getElementById('startGameBtn').addEventListener('click', handleStartGame);
+            document.getElementById('nextQuestionBtn').addEventListener('click', handleNextQuestion);
+            document.getElementById('addQuestionBtn').addEventListener('click', () => addQuestionEditor());
+            document.getElementById('quizEditorForm').addEventListener('submit', handleQuizFormSubmit);
+            document.getElementById('submitCreateRoomBtn').addEventListener('click', handleCreateRoom);
+            document.getElementById('exitQuizBtn').addEventListener('click', handleExitQuiz);
+            document.getElementById('exitLobbyBtn').addEventListener('click', handleExitQuiz);
+            
+            if(currentUser.role === 'teacher') renderCustomQuizzes();
+
+            hideAllModals();
+            showScreen('mainMenu');
+        }
+
+        function updateUserProfileWidget() {
+            if (!currentUser) return;
+            document.getElementById('profileUsername').textContent = currentUser.username;
+            document.querySelector('#userProfileWidget .avatar').textContent = currentUser.emoji;
+            const newLevel = Math.floor(currentUser.xp_total / 1000) + 1;
+            const xpForNextLevel = 1000;
+            const currentLevelXP = currentUser.xp_total % 1000;
+            const xpPercentage = (currentLevelXP / xpForNextLevel) * 100;
+            
+            document.getElementById('profileLevel').textContent = `Lvl ${newLevel}`;
+            document.getElementById('profileXpBar').style.width = `${xpPercentage}%`;
+
+            if(currentUser.level < newLevel) {
+                currentUser.level = newLevel;
+                particlesXP.burst();
+                showFullscreenFeedback('correct', `NÍVEL ${newLevel}!`);
+                playSound('correct');
+            }
+        }
+        
+        function logout() {
+            if (confirm('Tem certeza que deseja trocar de conta?')) {
+                window.location.reload();
+            }
+        }
+        
+        function handleExitQuiz() {
+            if (confirm('Tem certeza que deseja sair? Seu progresso será perdido.')) {
+                if (gameState.roomCode) {
+                    leaveLobby();
+                } else {
+                    showScreen('mainMenu');
+                }
+            }
+        }
+
+        // =======================================================================
+        // 5. LÓGICA DO QUIZ PADRÃO (SOLO)
+        // =======================================================================
+        function startDefaultQuiz(subject) {
+            if (!defaultContent[subject]) return;
+            
+            const root = document.documentElement;
+            root.style.setProperty('--cor-geral', `var(--cor-${subject})`);
+            
+            soloState = {
+                currentSubject: subject, score: 0, currentQuestionIndex: 0,
+                currentQuiz: [...defaultContent[subject].quiz].sort(() => Math.random() - 0.5),
+                lives: 3, streak: 0, mistakes: []
+            };
+
+            document.getElementById('score').textContent = soloState.score;
+            document.getElementById('totalQuestions').textContent = soloState.currentQuiz.length;
+            document.getElementById('timer-container').style.display = 'none'; // Esconde timer no modo solo
+            updateLivesDisplay();
+            updateStreakDisplay();
+            showScreen('quizScreen');
+            loadSoloQuestion();
+        }
+
+        function updateLivesDisplay() {
+            const container = document.getElementById('lives-container');
+            container.innerHTML = 'Vidas: ';
+            for (let i = 0; i < soloState.lives; i++) container.innerHTML += `<i class="fas fa-heart" style="color: var(--cor-errado);"></i> `;
+        }
+
+        function updateStreakDisplay() {
+            const container = document.getElementById('streak-container');
+            container.innerHTML = soloState.streak > 1 ? `<i class="fas fa-fire" style="color:var(--cor-neutro)"></i> ${soloState.streak}x` : '';
+        }
+
+        function loadSoloQuestion() {
+            if (soloState.lives <= 0) { showSoloFinalScore(); return; }
+            if (soloState.currentQuestionIndex < soloState.currentQuiz.length) {
+                const question = soloState.currentQuiz[soloState.currentQuestionIndex];
+                document.getElementById('questionText').textContent = question.q;
+                document.getElementById('currentQuestion').textContent = soloState.currentQuestionIndex + 1;
+                
+                const optionsContainer = document.getElementById('optionsContainer');
+                optionsContainer.innerHTML = '';
+                const options = [...question.o].sort(() => Math.random() - 0.5);
+                const shapes = [{ n: 'triangulo', i: '▲' }, { n: 'losango', i: '♦' }, { n: 'circulo', i: '●' }, { n: 'quadrado', i: '■' }];
+                options.forEach((opt, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = `option-button ${shapes[index].n}`;
+                    btn.innerHTML = `<span class="shape">${shapes[index].i}</span> <span class="text">${opt}</span>`;
+                    btn.onclick = () => handleSoloAnswer(btn, opt, question);
+                    optionsContainer.appendChild(btn);
+                });
+                playSound('newQuestion');
+            } else { showSoloFinalScore(); }
+        }
+        
+        function handleSoloAnswer(btn, selected, question) {
+            const allOptions = document.querySelectorAll('.option-button');
+            allOptions.forEach(b => { b.onclick = null; b.disabled = true; });
+            
+            if(selected === question.a) {
+                soloState.streak++;
+                const pointsGained = 1000 + (soloState.streak * 100);
+                soloState.score += pointsGained;
+                document.getElementById('score').textContent = soloState.score;
+                btn.classList.add('correct');
+                playSound('correct');
+                showFullscreenFeedback('correct', `+${pointsGained}`);
+            } else {
+                soloState.streak = 0;
+                soloState.lives--;
+                btn.classList.add('wrong');
+                allOptions.forEach(optBtn => { if(optBtn.querySelector('.text').textContent === question.a) optBtn.classList.add('reveal-correct'); });
+                playSound('incorrect');
+                showFullscreenFeedback('incorrect', 'ERRADO!');
+                
+                soloState.mistakes.push({
+                    question: question.q, selected: selected,
+                    correct: question.a, hint: question.hint || "Nenhuma dica para esta questão."
+                });
+            }
+            
+            updateLivesDisplay(); updateStreakDisplay();
+            setTimeout(() => { soloState.currentQuestionIndex++; loadSoloQuestion(); }, 2000);
+        }
+
+        async function showSoloFinalScore() {
+            const totalXP = Math.floor(soloState.score / 10);
+            currentUser.xp_total += totalXP;
+            await supabaseClient.from('profiles').update({ xp_total: currentUser.xp_total }).eq('id', currentUser.id);
+            updateUserProfileWidget();
+
+            document.getElementById('questionText').innerHTML = soloState.lives <= 0 ? `Fim de Jogo!` : `Quiz Concluído!`;
+            let resultsHTML = `<br>
+                <div class="glass-card" style="grid-column: 1 / -1; text-align: center;"><br>
+                    <p style="font-size: 1.5rem;">Sua pontuação final foi:</p><br>
+                    <p style="font-size: 4rem; font-weight: bold; color: var(--cor-geral);">${soloState.score}</p><br>
+                    <p style="font-size: 1.2rem; color: var(--cor-xp);">+${totalXP} XP</p><br>
+                    <div style="margin-top: 2rem;"><button class="btn btn-primary" data-action-solo="mainMenu">Voltar ao Menu</button></div><br>
+                </div>`;
+            
+            if (soloState.mistakes.length > 0) {
+                 resultsHTML += `<div class="glass-card" style="grid-column: 1 / -1; text-align: center; margin-top: 1rem;"><button class="btn btn-secondary" data-action-solo="viewMistakes">Ver meus erros</button></div>`;
+            }
+
+            document.getElementById('optionsContainer').innerHTML = resultsHTML;
+            document.querySelectorAll('#optionsContainer button').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const action = e.currentTarget.dataset.actionSolo;
+                    if (action === 'mainMenu') showScreen('mainMenu');
+                    else if (action === 'viewMistakes') renderMistakesScreen(soloState.mistakes);
+                });
+            });
+            if (soloState.lives <= 0) playSound('gameover');
+        }
+
+        // =======================================================================
+        // 6. MODO PROFESSOR: CRUD DE QUIZZES E RESULTADOS DETALHADOS
+        // =======================================================================
+        let questionEditorCounter = 0;
+        
+        function addQuestionEditor(questionData = null) {
+            questionEditorCounter++;
+            const container = document.getElementById('questionsEditorContainer');
+            const editorDiv = document.createElement('div');
+            editorDiv.className = 'question-editor';
+            editorDiv.style.border = '1px solid var(--cor-borda-vidro)';
+            editorDiv.style.borderRadius = '15px';
+            editorDiv.style.padding = '1.5rem';
+            editorDiv.style.marginBottom = '1.5rem';
+            editorDiv.id = `q-editor-${questionEditorCounter}`;
+            
+            const qText = questionData ? questionData.q : ''; 
+            const hintText = questionData ? questionData.hint : '';
+            const options = questionData ? questionData.o : ['', '', '', '']; 
+            const correctAnswer = questionData ? questionData.a : '';
+            const timeLimit = questionData ? questionData.timeLimit : 30;
+            
+            const timeOptions = [20, 30, 60, 90].map(t => 
+                `<option value="${t}" ${t === timeLimit ? 'selected' : ''}>${t} segundos</option>`
+            ).join('');
+
+            editorDiv.innerHTML = `<br>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem;"><br>
+                    <h4 style="margin:0;">Pergunta ${questionEditorCounter}</h4><br>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.parentElement.remove()"><i class="fas fa-trash"></i></button><br>
+                </div><br>
+                <div class="form-group"><input type="text" class="input-field question-title" placeholder="Enunciado da pergunta" value="${qText}" required></div><br>
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                    <div class="form-group" style="flex-grow: 1;"><input type="text" class="input-field question-hint" placeholder="Dica ou explicação (opcional)" value="${hintText}"></div>
+                    <div class="form-group" style="min-width: 180px;">
+                        <label>Tempo Limite</label>
+                        <select class="select-field question-time-limit">${timeOptions}</select>
+                    </div>
+                </div>
+                <div class="form-group"><label>Opções (Marque a correta)</label><br>
+                     ${[0,1,2,3].map(i => `<div class="option-editor" style="display:flex; gap:1rem; align-items:center; margin-bottom: 0.5rem;"><input type="radio" name="correct-opt-${questionEditorCounter}" value="${i}" ${options[i] === correctAnswer ? 'checked' : ''} required style="transform: scale(1.5);"><input type="text" class="input-field option-text" placeholder="Opção ${i + 1}" value="${options[i] || ''}" required style="margin-bottom:0;"></div>`).join('')}<br>
+                </div>`;
+            container.appendChild(editorDiv);
+        }
+        
+        async function handleQuizFormSubmit(e) {
+            e.preventDefault();
+            const saveBtn = document.getElementById('saveQuizBtn');
+            saveBtn.disabled = true; saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
+
+            try {
+                const quizId = document.getElementById('editingQuizId').value || `QUIZ${Date.now()}`;
+                const questionEditors = Array.from(document.querySelectorAll('.question-editor'));
+                if (questionEditors.length === 0) throw new Error("O quiz precisa ter pelo menos uma pergunta.");
+
+                const questions = questionEditors.map(editor => {
+                    const options = Array.from(editor.querySelectorAll('.option-text')).map(input => input.value);
+                    const correctRadio = editor.querySelector('input[type="radio"]:checked');
+                    if (!correctRadio) throw new Error("Marque uma resposta correta para cada pergunta.");
+                    
+                    return {
+                        q: editor.querySelector('.question-title').value, 
+                        o: options,
+                        a: options[parseInt(correctRadio.value)],
+                        hint: editor.querySelector('.question-hint').value || null,
+                        timeLimit: parseInt(editor.querySelector('.question-time-limit').value)
+                    };
+                });
+                
+                const quizData = {
+                    id: quizId, name: document.getElementById('quizName').value,
+                    subject: document.getElementById('quizSubject').value,
+                    questions: questions, author_id: currentUser.id
+                };
+                
+                const { error } = await supabaseClient.from('quizzes').upsert(quizData);
+                if (error) throw error;
+                
+                alert('Quiz salvo com sucesso!');
+                showScreen('professorPanel');
+                renderCustomQuizzes();
+            } catch (error) {
+                alert('Ocorreu um erro: ' + error.message);
+            } finally {
+                saveBtn.disabled = false; saveBtn.innerHTML = '<i class="fas fa-save"></i> Salvar Quiz';
+            }
+        }
+
+        async function renderCustomQuizzes() {
+            const listContainer = document.getElementById('customQuizzesList');
+            listContainer.innerHTML = '<p>Buscando seus quizzes...</p>';
+            
+            const { data: quizzes, error } = await supabaseClient.from('quizzes').select('*').eq('author_id', currentUser.id);
+            if (error) { listContainer.innerHTML = `<p style="color:var(--cor-errado)">Erro: ${error.message}</p>`; return; }
+            
+            listContainer.innerHTML = '';
+            if (!quizzes || quizzes.length === 0) { listContainer.innerHTML = '<p>Você ainda não criou nenhum quiz.</p>'; return; }
+            
+            quizzes.forEach(quiz => {
+                const item = document.createElement('div');
+                item.className = 'list-item glass-card';
+                item.style.marginBottom = '1rem';
+                item.style.display = 'flex';
+                item.style.justifyContent = 'space-between';
+                item.style.alignItems = 'center';
+                item.style.flexWrap = 'wrap';
+                item.innerHTML = `<br>
+                    <div><br>
+                        <div class="list-item-title" style="font-weight: bold; font-size: 1.2rem;">${quiz.name}</div><br>
+                        <small style="color:var(--cor-texto-secundario); text-transform: capitalize;">${quiz.subject} - ${quiz.questions.length} Questões</small><br>
+                    </div><br>
+                    <div class="list-item-actions" style="display: flex; gap: 0.5rem; flex-wrap: wrap;"><br>
+                        <button class="btn btn-primary btn-sm" onclick="promptCreateRoom('${quiz.id}')"><i class="fas fa-play"></i> Criar Sala</button><br>
+                        <button class="btn btn-secondary btn-sm" onclick="viewResults('${quiz.id}', '${quiz.name}')"><i class="fas fa-chart-bar"></i> Ver Resultados</button><br>
+                        <button class="btn btn-secondary btn-sm" onclick="editQuiz('${quiz.id}')"><i class="fas fa-edit"></i> Editar</button><br>
+                        <button class="btn btn-danger btn-sm" onclick="deleteQuiz('${quiz.id}')"><i class="fas fa-trash"></i> Excluir</button><br>
+                    </div>`;
+                listContainer.appendChild(item);
+            });
+        }
+        
+        window.editQuiz = async (quizId) => {
+            const { data: quiz, error } = await supabaseClient.from('quizzes').select('*').eq('id', quizId).single();
+            if (error || !quiz) { alert("Quiz não encontrado!"); return; }
+
+            showScreen('createQuizScreen');
+            document.getElementById('createQuizTitle').textContent = 'Editar Quiz';
+            document.getElementById('editingQuizId').value = quiz.id;
+            document.getElementById('quizName').value = quiz.name;
+            document.getElementById('quizSubject').value = quiz.subject;
+
+            const questionsContainer = document.getElementById('questionsEditorContainer');
+            questionsContainer.innerHTML = ''; questionEditorCounter = 0;
+            quiz.questions.forEach(questionData => addQuestionEditor(questionData));
+        };
+        
+        window.deleteQuiz = async (quizId) => {
+            if (confirm(`Tem certeza que deseja excluir o quiz?`)) {
+                const { error } = await supabaseClient.from('quizzes').delete().eq('id', quizId);
+                if (error) alert('Erro: ' + error.message);
+                else { alert('Quiz excluído.'); renderCustomQuizzes(); }
+            }
+        };
+
+        window.viewResults = async (quizId, quizName) => {
+            document.getElementById('resultsDetailTitle').textContent = `Resultados: ${quizName}`;
+            const content = document.getElementById('resultsDetailContent');
+            content.innerHTML = '<p>Carregando resultados...</p>';
+            showModal('resultsDetailModal');
+
+            const { data: results, error } = await supabaseClient.from('results').select('*').eq('quiz_id', quizId);
+            if (error) { content.innerHTML = `<p style="color:var(--cor-errado)">Erro: ${error.message}</p>`; return; }
+            if (!results || results.length === 0) { content.innerHTML = '<p>Nenhum resultado encontrado para este quiz.</p>'; return; }
+
+            let html = '';
+            results.forEach(result => {
+                html += `<div class="result-room-group"><h4>Sala: ${result.room_code} (Finalizada em: ${new Date(result.finished_at).toLocaleString()})</h4>`;
+                const players = result.players_final.sort((a,b) => b.score - a.score);
+                
+                players.forEach(player => {
+                    html += `<div class="player-result-card"><br>
+                        <div class="player-result-header"><br>
+                            <span>${player.avatar} ${player.name}</span><br>
+                            <span>🎯 Acertos: ${player.correctCount}</span><br>
+                            <span>🏆 Pontos: ${player.score}</span><br>
+                        </div>`;
+
+                    if (player.mistakes && player.mistakes.length > 0) {
+                        html += '<h5>Erros:</h5>';
+                        player.mistakes.forEach(mistake => {
+                           html += `<div class="mistake-card" style="margin-top:0.5rem;"><br>
+                                <h6>${mistake.question}</h6><br>
+                                <p class="your-answer"><b>Resposta do aluno:</b> ${mistake.selected}</p><br>
+                                <p class="correct-answer"><b>Resposta correta:</b> ${mistake.correct}</p><br>
+                           </div>`;
+                        });
+                    } else {
+                        html += '<p>Nenhum erro cometido. Parabéns!</p>';
+                    }
+                    html += '</div>';
+                });
+                html += '</div><hr>';
+            });
+            content.innerHTML = html;
+        };
+
+        // =======================================================================
+        // 7. SALA EM TEMPO REAL COM SENHA E RANKING DUPLO
+        // =======================================================================
+        
+        window.promptCreateRoom = (quizId) => {
+            document.getElementById('createRoomModal').dataset.quizId = quizId;
+            showModal('createRoomModal');
+        }
+
+        async function handleCreateRoom() {
+            const quizId = document.getElementById('createRoomModal').dataset.quizId;
+            const password = document.getElementById('createRoomPassword').value;
+            if (!password) { alert('A senha é obrigatória.'); return; }
+            
+            const roomCode = Math.floor(100000 + Math.random() * 900000).toString();
+            const { data: quizData, error } = await supabaseClient.from('quizzes').select('name, questions').eq('id', quizId).single();
+            if (error || !quizData) { alert("Erro: Quiz não encontrado!"); return; }
+
+            const roomData = {
+                room_code: roomCode,
+                room_password: password,
+                quiz_id: quizId,
+                host_id: currentUser.id,
+                status: 'lobby',
+                current_question_index: -1,
+                players: {},
+                answers: {}
+            };
+            const { error: createError } = await supabaseClient.from('gameRooms').insert(roomData);
+            if(createError) { alert(`Erro ao criar sala: ${createError.message}`); return; }
+            
+            gameState.isHost = true;
+            await joinLobby(roomCode);
+        }
+
+        async function handleJoinGame() {
+            const roomCode = document.getElementById('roomCodeInput').value.trim();
+            const password = document.getElementById('roomPasswordInput').value.trim();
+            const errorP = document.getElementById('roomCodeError');
+
+            if (!roomCode || !password) {
+                errorP.textContent = 'Preencha todos os campos!'; errorP.style.display = 'block'; return;
+            }
+            
+            const { data: room, error } = await supabaseClient.from('gameRooms').select('room_code, room_password').eq('room_code', roomCode).single();
+            if (error || !room || room.room_password !== password) {
+                errorP.textContent = 'Código ou senha da sala inválidos.'; errorP.style.display = 'block'; return;
+            }
+            
+            await joinLobby(roomCode);
+        }
+
+        async function joinLobby(roomCode) {
+            gameState.roomCode = roomCode;
+            document.getElementById('lobbyRoomCode').textContent = roomCode;
+            const channel = supabaseClient.channel(`room:${roomCode}`, { config: { presence: { key: currentUser.id } } });
+            
+            channel.on('presence', { event: 'sync' }, () => {
+                const presenceState = channel.presenceState();
+                updatePlayerList(Object.values(presenceState).map(p => p[0]));
+            });
+            
+            channel.subscribe(async (status) => {
+                if (status === 'SUBSCRIBED') {
+                    await channel.track({ 
+                        name: currentUser.username, avatar: currentUser.emoji, id: currentUser.id,
+                        score: 0, correctCount: 0, mistakes: []
+                    });
+                }
+            });
+            
+            hideAllModals();
+            showScreen('gameLobbyScreen');
+            listenToRoomChanges(roomCode, channel);
+        }
+        
+        function updatePlayerList(players) {
+            const playerList = document.getElementById('playerList');
+            playerList.innerHTML = '';
+            players.forEach(player => {
+                const chip = document.createElement('div');
+                chip.className = 'player-chip';
+                chip.innerHTML = `<div class="player-avatar">${player.avatar}</div><div>${player.name}</div>`;
+                playerList.appendChild(chip);
+            });
+        }
+        
+        function listenToRoomChanges(roomCode, channel) {
+            if (activeListeners.roomChannel) activeListeners.roomChannel.unsubscribe();
+            activeListeners.roomChannel = channel;
+
+            channel.on('postgres_changes', { event: '*', schema: 'public', table: 'gameRooms', filter: `room_code=eq.${roomCode}` }, 
+                async (payload) => {
+                    if (payload.eventType === 'DELETE') {
+                        if (currentScreenId !== 'mainMenu') {
+                            alert("A sala foi fechada pelo professor.");
+                            leaveLobby(false);
+                        }
+                        return;
+                    }
+
+                    const roomData = payload.new;
+                    document.getElementById('lobbyQuizTitle').textContent = roomData.quiz_title || 'Carregando...';
+                    
+                    if (!gameState.currentQuizData && roomData.quiz_id) {
+                         const { data } = await supabaseClient.from('quizzes').select('*').eq('id', roomData.quiz_id).single();
+                         if (data) {
+                            gameState.currentQuizData = data;
+                            document.getElementById('lobbyQuizTitle').textContent = data.name;
+                            const root = document.documentElement;
+                            root.style.setProperty('--cor-geral', `var(--cor-${data.subject})`);
+                         }
+                    }
+                    
+                    switch(roomData.status) {
+                        case 'in_progress':
+                            hideAllModals(); showScreen('quizScreen');
+                            loadRealtimeQuestion(roomData, roomData.current_question_index); break;
+                        case 'leaderboard': await showLeaderboard(roomData); break;
+                        case 'finished': showFinalLeaderboard(roomData); break;
+                    }
+                }
+            );
+        }
+        
+        async function handleStartGame() {
+            if (gameState.isHost && gameState.roomCode) {
+                const presenceState = activeListeners.roomChannel.presenceState();
+                const players = Object.fromEntries(
+                    Object.values(presenceState).map(p => [p[0].id, { name: p[0].name, avatar: p[0].avatar, score: 0, correctCount: 0, mistakes: [] }])
+                );
+                await supabaseClient.from('gameRooms').update({
+                    status: 'in_progress', current_question_index: 0,
+                    question_start_time: new Date().toISOString(), players: players, answers: {}
+                }).eq('room_code', gameState.roomCode);
+            }
+        }
+        
+        function loadRealtimeQuestion(roomData, qIndex) {
+            if (!gameState.currentQuizData) return;
+            const question = gameState.currentQuizData.questions[qIndex];
+            gameState.questionStartTime = new Date(roomData.question_start_time).getTime();
+            
+            const questionTimeLimit = question.timeLimit || 30; 
+            document.getElementById('timer-container').style.display = 'flex';
+            startCountdownTimer(questionTimeLimit, gameState.questionStartTime);
+
+            document.getElementById('questionText').textContent = question.q;
+            document.getElementById('currentQuestion').textContent = qIndex + 1;
+            document.getElementById('totalQuestions').textContent = gameState.currentQuizData.questions.length;
+            
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            const shapes = [{ n: 'triangulo', i: '▲' }, { n: 'losango', i: '♦' }, { n: 'circulo', i: '●' }, { n: 'quadrado', i: '■' }];
+            const shuffledOptions = [...question.o].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = `option-button ${shapes[index].n}`;
+                btn.innerHTML = `<span class="shape">${shapes[index].i}</span> <span class="text">${opt}</span>`;
+                btn.onclick = () => submitAnswer(opt, question.a);
+                optionsContainer.appendChild(btn);
+            });
+
+            if (gameState.isHost) {
+                 setTimeout(async () => {
+                    const { data } = await supabaseClient.from('gameRooms').select('status').eq('room_code', gameState.roomCode).single();
+                    if (data && data.status === 'in_progress') {
+                         await supabaseClient.from('gameRooms').update({ status: 'leaderboard' }).eq('room_code', gameState.roomCode);
+                    }
+                }, questionTimeLimit * 1000);
+            }
+        }
+        
+        async function submitAnswer(selectedAnswer, correctAnswer) {
+            document.querySelectorAll('.option-button').forEach(b => {
+                b.disabled = true;
+                if(b.querySelector('.text').textContent === selectedAnswer) b.style.transform = 'scale(1.05)';
+             });
+            
+            const timeTaken = (Date.now() - gameState.questionStartTime) / 1000;
+            const isCorrect = selectedAnswer === correctAnswer;
+            const { data: roomData } = await supabaseClient.from('gameRooms').select('answers, current_question_index').eq('room_code', gameState.roomCode).single();
+            const qIndex = roomData.current_question_index;
+            
+            const currentAnswers = roomData.answers || {};
+            if (!currentAnswers[qIndex]) currentAnswers[qIndex] = {};
+            currentAnswers[qIndex][currentUser.id] = { answer: selectedAnswer, time: timeTaken, correct: isCorrect };
+            
+            if (!isCorrect) {
+                const question = gameState.currentQuizData.questions[qIndex];
+                gameState.localMistakes.push({
+                    question: question.q, selected: selectedAnswer,
+                    correct: question.a, hint: question.hint
+                });
+            }
+
+            await supabaseClient.from('gameRooms').update({ answers: currentAnswers }).eq('room_code', gameState.roomCode);
+        }
+        
+        async function showLeaderboard(roomData) {
+            if (activeTimers.questionCountdown) clearInterval(activeTimers.questionCountdown);
+
+            const qIndex = roomData.current_question_index;
+            const answers = roomData.answers ? (roomData.answers[qIndex] || {}) : {};
+            let updatedPlayers = { ...roomData.players };
+
+            if (gameState.isHost) {
+                for (const playerId in updatedPlayers) {
+                    if (answers[playerId] && answers[playerId].correct) {
+                        const timeScore = Math.max(0, 1000 - (answers[playerId].time * 50));
+                        updatedPlayers[playerId].score += Math.floor(timeScore);
+                        updatedPlayers[playerId].correctCount += 1;
+                    }
+                }
+                await supabaseClient.from('gameRooms').update({ players: updatedPlayers }).eq('room_code', gameState.roomCode);
+            } else { updatedPlayers = roomData.players; }
+            
+            const playersByScore = Object.values(updatedPlayers).sort((a, b) => b.score - a.score);
+            const playersByCorrect = Object.values(updatedPlayers).sort((a, b) => b.correctCount - a.correctCount);
+            
+            const leaderboardContent = document.getElementById('leaderboardContent');
+            const renderList = (players, title, scoreType) => {
+                let html = `<div class="leaderboard-column"><h4>${title}</h4>`;
+                players.slice(0, 5).forEach((player, index) => {
+                    html += `<div class="leaderboard-item"><span class="rank">#${index + 1}</span><span class="name">${player.avatar} ${player.name}</span><span class="score">${player[scoreType]}</span></div>`;
+                });
+                return html + '</div>';
+            };
+            
+            leaderboardContent.innerHTML = renderList(playersByScore, '🏆 Top Pontos', 'score') + renderList(playersByCorrect, '🎯 Top Acertos', 'correctCount');
+            document.getElementById('leaderboardTitle').textContent = "Placar Parcial";
+            showModal('leaderboardOverlay');
+        }
+        
+        async function handleNextQuestion() {
+            if(!gameState.isHost) return;
+            const { data: roomData } = await supabaseClient.from('gameRooms').select('current_question_index').eq('room_code', gameState.roomCode).single();
+            const newIndex = roomData.current_question_index + 1;
+            
+            if (newIndex < gameState.currentQuizData.questions.length) {
+                await supabaseClient.from('gameRooms').update({
+                    status: 'in_progress', current_question_index: newIndex,
+                    answers: {}, question_start_time: new Date().toISOString()
+                }).eq('room_code', gameState.roomCode);
+            } else { await supabaseClient.from('gameRooms').update({ status: 'finished' }).eq('room_code', gameState.roomCode); }
+        }
+        
+        async function showFinalLeaderboard(roomData) {
+            showLeaderboard(roomData);
+            document.getElementById('leaderboardTitle').textContent = "Placar Final!";
+            document.getElementById('nextQuestionBtn').textContent = "Ver Erros e Sair";
+            document.getElementById('nextQuestionBtn').onclick = () => {
+                if (!gameState.isHost) {
+                     renderMistakesScreen(gameState.localMistakes);
+                } else {
+                    leaveLobby();
+                }
+            };
+            
+            if (!gameState.isHost) {
+                const myFinalData = roomData.players[currentUser.id];
+                if (myFinalData) {
+                    const totalXP = Math.floor(myFinalData.score / 10);
+                    currentUser.xp_total += totalXP;
+                    await supabaseClient.from('profiles').update({ xp_total: currentUser.xp_total }).eq('id', currentUser.id);
+                    updateUserProfileWidget();
+                    
+                    let playersCopy = roomData.players;
+                    playersCopy[currentUser.id].mistakes = gameState.localMistakes;
+                    await supabaseClient.from('gameRooms').update({ players: playersCopy }).eq('room_code', gameState.roomCode);
+                }
+            }
+            
+            if (gameState.isHost) {
+                setTimeout(async () => {
+                    const { data: finalRoomData, error } = await supabaseClient.from('gameRooms').select('players').eq('room_code', roomData.room_code).single();
+                    if (finalRoomData) {
+                        await supabaseClient.from('results').insert({ 
+                            quiz_id: roomData.quiz_id, 
+                            room_code: roomData.room_code, 
+                            players_final: Object.values(finalRoomData.players) 
+                        });
+                    }
+                }, 3000); 
+            }
+        }
+
+        async function leaveLobby(deleteRoom = true) {
+            if (activeTimers.questionCountdown) clearInterval(activeTimers.questionCountdown);
+
+            if (activeListeners.roomChannel) {
+                await supabaseClient.removeChannel(activeListeners.roomChannel);
+                activeListeners.roomChannel = null;
+            }
+            if (gameState.isHost && gameState.roomCode && deleteRoom) {
+                await supabaseClient.from('gameRooms').delete().eq('room_code', gameState.roomCode);
+            }
+            gameState = { isHost: false, roomCode: null, playerId: `player_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`, currentQuizData: null, questionStartTime: 0, localMistakes: [] };
+            hideAllModals();
+            showScreen('mainMenu');
+        }
+
+        // =======================================================================
+        // 8. TELA DE ERROS PARA APRENDER
+        // =======================================================================
+        function renderMistakesScreen(mistakes) {
+            const container = document.getElementById('mistakesListContainer');
+            container.innerHTML = '';
+            if (!mistakes || mistakes.length === 0) {
+                container.innerHTML = "<p>Parabéns, você não cometeu nenhum erro!</p>";
+            } else {
+                mistakes.forEach(mistake => {
+                    const card = document.createElement('div');
+                    card.className = 'mistake-card';
+                    card.innerHTML = `<h4>${mistake.question}</h4><p class="your-answer"><b>Sua resposta:</b> ${mistake.selected}</p><p class="correct-answer"><b>Resposta correta:</b> ${mistake.correct}</p>${mistake.hint ? `<p class="hint"><b>Dica:</b> ${mistake.hint}</p>` : ''}`;
+                    container.appendChild(card);
+                });
+            }
+            hideAllModals();
+            showScreen('mistakesScreen');
+        }
+        
+        // =======================================================================
+        // 9. FUNÇÕES DE ÁUDIO, TIMER E FEEDBACK
+        // =======================================================================
+        
+        function startCountdownTimer(duration, startTime) {
+            if (activeTimers.questionCountdown) clearInterval(activeTimers.questionCountdown);
+            const timerEl = document.getElementById('timer');
+            const timerContainer = timerEl.parentElement;
+            if (!timerEl) return;
+
+            activeTimers.questionCountdown = setInterval(() => {
+                const elapsed = (Date.now() - startTime) / 1000;
+                const remaining = Math.max(0, Math.ceil(duration - elapsed));
+                timerEl.textContent = remaining;
+                
+                if (remaining <= 5 && remaining > 0) {
+                    timerContainer.style.color = 'var(--cor-errado)';
+                    timerContainer.style.transform = 'scale(1.1)';
+                } else {
+                    timerContainer.style.color = 'inherit';
+                    timerContainer.style.transform = 'scale(1)';
+                }
+
+                if (remaining <= 0) {
+                    clearInterval(activeTimers.questionCountdown);
+                }
+            }, 500);
+        }
+
+        function playSound(type) {
+            if (!audioContext) return;
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            switch(type) {
+                case 'correct':
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(600, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.5);
+                    break;
+                case 'incorrect':
+                    oscillator.type = 'square';
+                    oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.4);
+                    break;
+                case 'newQuestion':
+                     oscillator.type = 'triangle';
+                     oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                     gainNode.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.2);
+                     break;
+                case 'gameover':
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(110, audioContext.currentTime + 1.5);
+                    gainNode.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 1.5);
+                    break;
+            }
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 1.5);
+        }
+
+        function showFullscreenFeedback(type, message) {
+            const feedback = document.getElementById('fullscreen-feedback');
+            feedback.textContent = message;
+            feedback.className = `show ${type}`;
+            setTimeout(() => { feedback.classList.remove('show'); }, 1500);
+        }
+    });
+    </script>
+</body>
+</html>
